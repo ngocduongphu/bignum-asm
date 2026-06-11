@@ -5,7 +5,7 @@
 %include "bignum.inc"
 
 global _bignum_sub
-
+global _compare_bignum
 extern _digits_a
 extern _digits_b
 extern _digits_r
@@ -14,7 +14,45 @@ extern _len_b
 extern _len_r
 
 section .text
+; ─────────────────────────────────────────────────────────
+; _compare_bignum : so sanh A va B
+; Tra ve EAX: 1=A>B, -1=A<B, 0=bang nhau
+; ─────────────────────────────────────────────────────────
+_compare_bignum:
+    push    ebp
+    mov     ebp, esp
+    push    ebx
+    push    ecx
 
+    mov     eax, [_len_a]
+    mov     ebx, [_len_b]
+    cmp     eax, ebx
+    jg      .a_greater
+    jl      .b_greater
+
+    mov     ecx, eax
+    dec     ecx
+.cmp_loop:
+    cmp     ecx, 0
+    jl      .equal
+    movzx   eax, byte [_digits_a + ecx]
+    movzx   ebx, byte [_digits_b + ecx]
+    cmp     eax, ebx
+    jg      .a_greater
+    jl      .b_greater
+    dec     ecx
+    jmp     .cmp_loop
+
+.a_greater: mov eax, 1
+    jmp     .cmp_done
+.b_greater: mov eax, -1
+    jmp     .cmp_done
+.equal:     mov eax, 0
+.cmp_done:
+    pop     ecx
+    pop     ebx
+    pop     ebp
+    ret
 ; ─────────────────────────────────────────────────────────
 ; _bignum_sub : _digits_r = _digits_a - _digits_b
 ; Gia su A >= B
